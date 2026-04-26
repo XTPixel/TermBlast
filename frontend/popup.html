@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TermBlast 全局搜索</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: transparent;
+            width: 500px;
+            height: auto;
+            max-height: 400px;
+        }
+
+        .popup-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            padding: 14px 16px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .search-icon {
+            font-size: 18px;
+            margin-right: 10px;
+            opacity: 0.5;
+        }
+
+        .search-input {
+            flex: 1;
+            border: none;
+            outline: none;
+            font-size: 16px;
+            background: transparent;
+        }
+
+        .search-input::placeholder {
+            color: #999;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            opacity: 0.4;
+            padding: 4px 8px;
+        }
+
+        .close-btn:hover {
+            opacity: 0.8;
+        }
+
+        .results {
+            max-height: 320px;
+            overflow-y: auto;
+        }
+
+        .result-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            border-bottom: 1px solid #f5f5f5;
+            transition: background 0.15s;
+        }
+
+        .result-item:last-child {
+            border-bottom: none;
+        }
+
+        .result-item:hover {
+            background: #f8f9fa;
+        }
+
+        .result-item.selected {
+            background: #e8f0fe;
+        }
+
+        .result-title {
+            font-weight: 500;
+            font-size: 15px;
+            color: #333;
+        }
+
+        .result-title-en {
+            font-weight: 600;
+            color: #1a73e8;
+        }
+
+        .result-zh {
+            font-size: 13px;
+            color: #666;
+            margin-left: 8px;
+        }
+
+        .result-example {
+            font-size: 12px;
+            color: #888;
+            margin-top: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .result-footer {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 6px;
+            font-size: 11px;
+            color: #aaa;
+        }
+
+        .result-collocations {
+            color: #666;
+        }
+
+        .hint {
+            padding: 20px;
+            text-align: center;
+            color: #999;
+            font-size: 13px;
+        }
+
+        .hint kbd {
+            background: #f5f5f5;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 11px;
+        }
+
+        .loading {
+            padding: 20px;
+            text-align: center;
+            color: #999;
+        }
+
+        .empty {
+            padding: 30px;
+            text-align: center;
+            color: #999;
+        }
+
+        .empty-icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="popup-container">
+        <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="text" class="search-input" id="search-input" placeholder="输入术语名称搜索..." autofocus>
+            <button class="close-btn" id="close-btn">×</button>
+        </div>
+        <div class="results" id="results">
+            <div class="hint">
+                输入关键词开始搜索<br><br>
+                <kbd>Enter</kbd> 复制英文术语 &nbsp; <kbd>Esc</kbd> 关闭
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const searchInput = document.getElementById('search-input');
+        const resultsDiv = document.getElementById('results');
+        const closeBtn = document.getElementById('close-btn');
+
+        let selectedIndex = -1;
+        let results = [];
+
+        // 搜索
+        async function search(query) {
+            if (!query.trim()) {
+                resultsDiv.innerHTML = `
+                    <div class="hint">
+                        输入关键词开始搜索<br><br>
+                        <kbd>Enter</kbd> 复制英文术语 &nbsp; <kbd>Esc</kbd> 关闭
+                    </div>
+                `;
+                results = [];
+                return;
+            }
+
+            resultsDiv.innerHTML = '<div class="loading">搜索中...</div>';
+
+            try {
+                const resp = await fetch(`/api/terms/search?q=${encodeURIComponent(query)}&limit=10`);
+                const data = await resp.json();
+
+                if (data.code !== 0 || !data.data || data.data.length === 0) {
+                    resultsDiv.innerHTML = `
+                        <div class="empty">
+                            <div class="empty-icon">🔍</div>
+                            未找到相关术语
+                        </div>
+                    `;
+                    results = [];
+                    return;
+                }
+
+                results = data.data;
+                selectedIndex = -1;
+
+                resultsDiv.innerHTML = results.map((term, i) => `
+                    <div class="result-item" data-index="${i}">
+                        <div class="result-title">
+                            <span class="result-title-en">${escapeHtml(term.title_en || '')}</span>
+                            ${term.title_zh ? `<span class="result-zh">${escapeHtml(term.title_zh)}</span>` : ''}
+                        </div>
+                        ${term.examples && term.examples.length > 0 ? `
+                            <div class="result-example">${escapeHtml(term.examples[0].substring(0, 60))}${term.examples[0].length > 60 ? '...' : ''}</div>
+                        ` : ''}
+                        <div class="result-footer">
+                            ${term.collocations && term.collocations.length > 0 ? `
+                                <span class="result-collocations">搭配: ${escapeHtml(term.collocations[0])}</span>
+                            ` : '<span></span>'}
+                            <span>${term.source_paper || ''}</span>
+                        </div>
+                    </div>
+                `).join('');
+
+                // 绑定点击事件
+                document.querySelectorAll('.result-item').forEach((item, i) => {
+                    item.addEventListener('click', () => copyTerm(i));
+                });
+
+            } catch (error) {
+                resultsDiv.innerHTML = '<div class="empty">搜索失败</div>';
+                results = [];
+            }
+        }
+
+        // 复制术语
+        function copyTerm(index) {
+            const term = results[index];
+            if (!term) return;
+
+            navigator.clipboard.writeText(term.title_en).then(() => {
+                window.close();
+            }).catch(() => {
+                // fallback
+                const textarea = document.createElement('textarea');
+                textarea.value = term.title_en;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                window.close();
+            });
+        }
+
+        // HTML 转义
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 防抖搜索
+        let searchTimeout;
+        searchInput.addEventListener('input', (e) => {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => search(e.target.value), 200);
+        });
+
+        // 键盘导航
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                selectedIndex = Math.min(selectedIndex + 1, results.length - 1);
+                updateSelection();
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                selectedIndex = Math.max(selectedIndex - 1, -1);
+                updateSelection();
+            } else if (e.key === 'Enter' && selectedIndex >= 0) {
+                e.preventDefault();
+                copyTerm(selectedIndex);
+            } else if (e.key === 'Escape') {
+                window.close();
+            }
+        });
+
+        function updateSelection() {
+            document.querySelectorAll('.result-item').forEach((item, i) => {
+                item.classList.toggle('selected', i === selectedIndex);
+                if (i === selectedIndex) {
+                    item.scrollIntoView({ block: 'nearest' });
+                }
+            });
+        }
+
+        // 关闭按钮
+        closeBtn.addEventListener('click', () => window.close());
+
+        // 点击外部关闭
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.popup-container')) {
+                window.close();
+            }
+        });
+    </script>
+</body>
+</html>

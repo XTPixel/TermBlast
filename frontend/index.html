@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TermBlast - 学术术语词汇库管理工具</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- 顶部标题栏 -->
+        <header class="header">
+            <div class="header-title">
+                <h1>TermBlast</h1>
+                <span class="header-subtitle">学术术语词汇库管理工具</span>
+            </div>
+            <div class="header-actions">
+                <button class="btn btn-primary" id="btn-import">+ 导入论文</button>
+            </div>
+        </header>
+
+        <!-- 侧边栏 -->
+        <aside class="sidebar">
+            <nav class="nav-menu">
+                <a href="#/list" class="nav-item active" data-view="list">
+                    <span class="nav-icon">📁</span>
+                    <span class="nav-text">词汇库</span>
+                </a>
+                <a href="#/history" class="nav-item" data-view="history">
+                    <span class="nav-icon">📜</span>
+                    <span class="nav-text">历史记录</span>
+                </a>
+                <a href="#/links" class="nav-item" data-view="links">
+                    <span class="nav-icon">🔀</span>
+                    <span class="nav-text">词汇关联</span>
+                </a>
+                <a href="#/graph" class="nav-item" data-view="graph">
+                    <span class="nav-icon">🌐</span>
+                    <span class="nav-text">知识图谱</span>
+                </a>
+                <a href="#/export" class="nav-item" data-view="export">
+                    <span class="nav-icon">📤</span>
+                    <span class="nav-text">导出</span>
+                </a>
+                <a href="#/settings" class="nav-item" data-view="settings">
+                    <span class="nav-icon">⚙️</span>
+                    <span class="nav-text">LLM 设置</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- 主内容区域 -->
+        <main class="main-content" id="main-content">
+            <!-- 视图将在这里动态加载 -->
+        </main>
+    </div>
+
+    <!-- 术语详情弹窗 -->
+    <div class="modal" id="term-detail-modal">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="detail-term-title">术语详情</h2>
+                <button class="modal-close" id="detail-modal-close">×</button>
+            </div>
+            <div class="modal-body" id="detail-modal-body">
+                <!-- 术语详情内容 -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="detail-edit-btn">编辑</button>
+                <button class="btn btn-danger" id="detail-delete-btn">删除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑术语弹窗 -->
+    <div class="modal" id="term-edit-modal">
+        <div class="modal-overlay"></div>
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2 class="modal-title" id="edit-modal-title">编辑术语</h2>
+                <button class="modal-close" id="edit-modal-close">×</button>
+            </div>
+            <div class="modal-body" id="edit-modal-body">
+                <!-- 编辑表单内容 -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="edit-cancel-btn">取消</button>
+                <button class="btn btn-primary" id="edit-save-btn">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 导入论文弹窗 -->
+    <div class="modal" id="import-modal">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">导入论文</h2>
+                <button class="modal-close" id="import-modal-close">×</button>
+            </div>
+            <div class="modal-body" id="import-modal-body">
+                <div class="import-drop-zone" id="import-drop-zone">
+                    <div class="import-icon">📄</div>
+                    <p class="import-text">拖拽 PDF 文件到此处，或点击选择文件</p>
+                    <input type="file" id="import-file-input" accept=".pdf,.md,.txt" hidden>
+                    <button class="btn btn-secondary" id="import-select-btn">选择文件</button>
+                </div>
+                <div class="import-progress" id="import-progress" style="display: none;">
+                    <div class="progress-info">
+                        <span class="progress-filename"></span>
+                        <span class="progress-status"></span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="import-progress-fill"></div>
+                    </div>
+                    <p class="progress-detail" id="import-progress-detail"></p>
+                </div>
+                <div class="import-result" id="import-result" style="display: none;">
+                    <h3>导入完成</h3>
+                    <div class="result-stats" id="result-stats"></div>
+                </div>
+            </div>
+            <div class="modal-footer" id="import-modal-footer" style="display: none;">
+                <div class="merge-strategy" id="merge-strategy" style="display: none;">
+                    <p>发现重复术语，请选择合并策略：</p>
+                    <div class="strategy-buttons">
+                        <button class="btn btn-outline" data-strategy="append">追加模式</button>
+                        <button class="btn btn-outline" data-strategy="override">覆盖模式</button>
+                        <button class="btn btn-outline" data-strategy="new_variant">新建变体</button>
+                        <button class="btn btn-outline" data-strategy="ask">询问</button>
+                    </div>
+                </div>
+                <button class="btn btn-primary" id="import-start-btn">开始分析</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast 通知 -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- 加载状态 -->
+    <div class="loading-overlay" id="loading-overlay" style="display: none;">
+        <div class="loading-spinner"></div>
+        <p class="loading-text">加载中...</p>
+    </div>
+
+    <!-- D3.js 本地 -->
+    <script src="js/lib/d3.min.js"></script>
+
+    <!-- marked.js 本地 -->
+    <script src="js/lib/marked.min.js"></script>
+
+    <!-- JavaScript 模块 -->
+    <script src="js/app.js"></script>
+    <script src="js/upload.js"></script>
+    <script src="js/term-list.js"></script>
+    <script src="js/term-detail.js"></script>
+    <script src="js/term-merge.js"></script>
+    <script src="js/history.js"></script>
+    <script src="js/graph.js"></script>
+    <script src="js/settings.js"></script>
+</body>
+</html>

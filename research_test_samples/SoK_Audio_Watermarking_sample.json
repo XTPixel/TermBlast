@@ -1,0 +1,217 @@
+{
+  "export_time": "2026-04-21T22:00:00.000000",
+  "paper_title": "SoK: How Robust is Audio Watermarking in Generative AI models?",
+  "term_count": 25,
+  "terms": [
+    {
+      "id": "e854a83d-1376-4ca1-ac42-4deb106c8529",
+      "title_en": "deepfake speech",
+      "title_zh": "深度伪造语音",
+      "definition": "利用说话人属性（如声音和说话风格）生成的个性化合成语音，可用于操纵公众情绪和舆论的深度伪造技术产物。",
+      "formula_latex": null,
+      "examples": [
+        "Remarkable advancements have been achieved in personalized speech generation techniques that utilize speaker attributes, including voice and speaking style, to generate deepfake speech.",
+        "This has also amplified global security risks from deepfake speech misuse, resulting in considerable societal costs worldwide."
+      ],
+      "collocations": [
+        "deepfake speech misuse",
+        "deepfake speech detection",
+        "deepfake speech generation",
+        "deepfake speech defense"
+      ],
+      "synonyms": [
+        "synthetic speech",
+        "AI-generated speech",
+        "deepfake audio"
+      ],
+      "tags": [
+        "核心概念",
+        "安全威胁"
+      ],
+      "source_paper": "SoK: How Robust is Audio Watermarking in Generative AI models?",
+      "perspective": "作为安全威胁的来源和需要被防御的对象",
+      "views": [],
+      "created_at": "2026-04-21T21:14:32.034397",
+      "updated_at": "2026-04-21T21:14:32.034397",
+      "deleted_at": null
+    },
+    {
+      "id": "uuid-voice-anonymization",
+      "title_en": "voice anonymization",
+      "title_zh": "语音匿名化",
+      "definition": "通过技术手段修改语音信号，使说话人身份无法被识别，同时保留语言内容的技术。",
+      "formula_latex": null,
+      "examples": [
+        "Voice anonymization techniques aim to protect speaker identity while preserving linguistic content."
+      ],
+      "collocations": [
+        "voice anonymization techniques",
+        "speaker anonymization",
+        "speech de-identification"
+      ],
+      "synonyms": [
+        "speaker anonymization",
+        "speech de-identification"
+      ],
+      "tags": [
+        "防御技术",
+        "隐私保护"
+      ],
+      "source_paper": "SoK: How Robust is Audio Watermarking in Generative AI models?",
+      "perspective": "作为防御手段保护用户隐私",
+      "views": [],
+      "created_at": "2026-04-21T21:15:00.000000",
+      "updated_at": "2026-04-21T21:15:00.000000",
+      "deleted_at": null
+    },
+    {
+      "id": "uuid-deepfake-detection",
+      "title_en": "deepfake detection",
+      "title_zh": "深度伪造检测",
+      "definition": "识别和检测 AI 生成的合成语音（尤其是 deepfake speech）的技术方法。",
+      "formula_latex": null,
+      "examples": [
+        "Deepfake detection and watermarking have been utilized to defend against the misuse of deepfake speech."
+      ],
+      "collocations": [
+        "deepfake detection methods",
+        "synthetic speech detection",
+        "audio forensics"
+      ],
+      "synonyms": [
+        "synthetic speech detection",
+        "deepfake audio detection"
+      ],
+      "tags": [
+        "检测方法"
+      ],
+      "source_paper": "SoK: How Robust is Audio Watermarking in Generative AI models?",
+      "perspective": "作为防御深度伪造的技术手段",
+      "views": [],
+      "created_at": "2026-04-21T21:16:00.000000",
+      "updated_at": "2026-04-21T21:16:00.000000",
+      "deleted_at": null
+    },
+    {
+      "id": "uuid-watermarking",
+      "title_en": "watermarking",
+      "title_zh": "水印技术",
+      "definition": "在语音信号中嵌入隐藏标识信息的技术，用于追踪深度伪造内容的来源或验证语音的真实性和完整性。",
+      "formula_latex": null,
+      "examples": [
+        "Deepfake detection and watermarking have been utilized to defend against the misuse of deepfake speech."
+      ],
+      "collocations": [
+        "audio watermarking",
+        "watermarking techniques",
+        "watermark embedding",
+        "watermark detection"
+      ],
+      "synonyms": [
+        "audio watermarking",
+        "digital watermarking"
+      ],
+      "tags": [
+        "防御技术",
+        "溯源技术",
+        "数字内容保护"
+      ],
+      "source_paper": "SoK: How Robust is Audio Watermarking in Generative AI models?",
+      "perspective": "作为内容溯源和真实性验证的技术手段",
+      "views": [],
+      "created_at": "2026-04-21T21:17:00.000000",
+      "updated_at": "2026-04-21T21:17:00.000000",
+      "deleted_at": null
+    },
+    {
+      "id": "uuid-speaker-attributes",
+      "title_en": "speaker attributes",
+      "title_zh": "说话人属性",
+      "definition": "用于表征和识别个体说话人身份的特征集合，包括声音特征（如音色、语调）和说话风格（如韵律、习惯），可用于生成个性化深度伪造语音。",
+      "formula_latex": null,
+      "examples": [
+        "Protection techniques aim to protect speaker attributes from being extracted for deepfake generation."
+      ],
+      "collocations": [
+        "speaker attributes extraction",
+        "protect speaker attributes",
+        "voice attributes",
+        "speaking style"
+      ],
+      "synonyms": [
+        "voice attributes",
+        "speaker characteristics",
+        "speech attributes"
+      ],
+      "tags": [
+        "核心概念",
+        "语音特征",
+        "深度伪造要素"
+      ],
+      "source_paper": "SoK: How Robust is Audio Watermarking in Generative AI models?",
+      "perspective": "作为深度伪造的核心要素和需要被保护的对象",
+      "views": [],
+      "created_at": "2026-04-21T21:18:00.000000",
+      "updated_at": "2026-04-21T21:18:00.000000",
+      "deleted_at": null
+    },
+    {
+      "id": "uuid-generative-audio-models",
+      "title_en": "Generative Audio Models",
+      "title_zh": "生成式音频模型",
+      "definition": "AI systems that synthesize speech from text input, representing a class of generative models used in watermarking applications and evaluated as potential attack vectors.",
+      "formula_latex": null,
+      "examples": [
+        "The attacker employs generative models for style transfer or other transformations to extract the unwatermarked version of the audio.",
+        "The paper trained 35 different TTS models for attack evaluation."
+      ],
+      "collocations": [
+        "generative audio models",
+        "TTS models",
+        "text-to-speech systems",
+        "neural TTS"
+      ],
+      "synonyms": [
+        "speech synthesis",
+        "text-to-speech synthesis",
+        "TTS models"
+      ],
+      "tags": [
+        "AI应用",
+        "攻击方法"
+      ],
+      "source_paper": "SoK: How Robust is Audio Watermarking in Generative AI models?",
+      "perspective": "TTS models are evaluated as attack vectors alongside VC models, with the paper training 35 different TTS models to assess watermarking robustness against AI-induced distortions.",
+      "views": [],
+      "created_at": "2026-04-21T21:19:00.000000",
+      "updated_at": "2026-04-21T21:19:00.000000",
+      "deleted_at": null
+    }
+  ],
+  "links": [
+    {
+      "id": "link-1",
+      "term_a_id": "uuid-deepfake-detection",
+      "term_b_id": "uuid-watermarking",
+      "link_type": "related",
+      "weight": 2,
+      "created_at": "2026-04-21T21:30:00.000000"
+    },
+    {
+      "id": "link-2",
+      "term_a_id": "uuid-deepfake-detection",
+      "term_b_id": "uuid-deepfake-speech",
+      "link_type": "related",
+      "weight": 3,
+      "created_at": "2026-04-21T21:30:00.000000"
+    },
+    {
+      "id": "link-3",
+      "term_a_id": "uuid-speaker-attributes",
+      "term_b_id": "uuid-deepfake-speech",
+      "link_type": "related",
+      "weight": 2,
+      "created_at": "2026-04-21T21:30:00.000000"
+    }
+  ]
+}
