@@ -523,7 +523,69 @@ input, textarea, select {
 
 .import-text {
     color: var(--text-secondary);
+    margin-bottom: 8px;
+}
+
+.import-hint {
+    color: var(--text-tertiary);
+    font-size: 12px;
     margin-bottom: 16px;
+}
+
+.import-file-list {
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    max-height: 250px;
+    overflow-y: auto;
+}
+
+.file-item {
+    display: flex;
+    align-items: center;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border-color);
+    gap: 10px;
+}
+
+.file-item:last-child {
+    border-bottom: none;
+}
+
+.file-item .file-icon {
+    font-size: 18px;
+}
+
+.file-item .file-name {
+    flex: 1;
+    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.file-item .file-size {
+    font-size: 12px;
+    color: var(--text-tertiary);
+}
+
+.file-item .file-remove {
+    background: none;
+    border: none;
+    font-size: 18px;
+    color: var(--text-tertiary);
+    cursor: pointer;
+    padding: 0 4px;
+    line-height: 1;
+}
+
+.file-item .file-remove:hover {
+    color: var(--color-danger);
+}
+
+.no-files {
+    text-align: center;
+    color: var(--text-tertiary);
+    padding: 20px;
 }
 
 .progress-info {

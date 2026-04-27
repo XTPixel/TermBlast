@@ -234,25 +234,50 @@ def search():
 
 @app.route("/api/terms/import", methods=["POST"])
 def import_paper():
-    """上传论文 + LLM 分析 + 去重入库"""
+    """上传论文 + LLM 分析 + 去重入库（支持单文件和批量）"""
     from datetime import datetime
     import uuid
     import tempfile
     import os
 
-    # 检查是否有文件
-    if 'file' not in request.files:
-        return jsonify({"code": 400, "message": "没有上传文件"}), 400
+    # 支持两种格式：
+    # 1. 单文件：request.files['file']
+    # 2. 批量：request.files.getlist('files[]')
+    files = request.files.getlist('files[]')
+    if not files or len(files) == 0:
+        # 兼容单文件格式
+        if 'file' in request.files:
+            files = [request.files['file']]
+        else:
+            return jsonify({"code": 400, "message": "没有上传文件"}), 400
 
-    file = request.files['file']
-    if file.filename == '':
+    # 过滤空文件名
+    files = [f for f in files if f.filename and f.filename.strip()]
+    if not files:
         return jsonify({"code": 400, "message": "文件名为空"}), 400
 
     # 获取合并策略
     merge_strategy = request.form.get('merge_strategy', 'append')
 
+    # 批量处理
+    if len(files) > 1:
+        return _import_batch_files(files, merge_strategy)
+
+    # 单文件处理
+    return _import_single_file(files[0], merge_strategy)
+
+
+def _import_single_file(file, merge_strategy='append'):
+    """导入单个文件"""
+    from datetime import datetime
+    import uuid
+    import tempfile
+    import os
+
+    filename = file.filename
+
     # 保存上传的文件到临时目录
-    suffix = Path(file.filename).suffix.lower()
+    suffix = Path(filename).suffix.lower()
     with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
         file.save(tmp.name)
         tmp_path = tmp.name
@@ -270,7 +295,7 @@ def import_paper():
             with open(tmp_path, 'r', encoding='utf-8') as f:
                 text = f.read()
             paper_data = {
-                "title": Path(file.filename).stem,
+                "title": Path(filename).stem,
                 "abstract": "",
                 "sections": {},
                 "filtered_text": text,
@@ -285,13 +310,10 @@ def import_paper():
 
         # 根据 token 数量决定处理策略
         if estimated_tokens < 8000:
-            # 短论文：一次性处理
             text_for_analysis = full_text
         elif estimated_tokens < 30000:
-            # 中等论文：按优先级提取
             text_for_analysis = get_priority_text(paper_data, max_tokens=15000)
         else:
-            # 长论文：只提取关键章节
             text_for_analysis = get_priority_text(paper_data, max_tokens=10000)
 
         # 调用 LLM 提取术语
@@ -301,27 +323,22 @@ def import_paper():
             return jsonify({"code": 500, "message": f"LLM 分析失败: {str(e)}"}), 500
 
         terms = result.get("terms", [])
-        source_paper = paper_data.get("title", file.filename)
+        source_paper = paper_data.get("title", filename)
 
         # 去重和入库
         total_extracted = len(terms)
         new_added = 0
         duplicates_skipped = 0
         conflicts = []
-
-        # 跟踪新增的术语及其 related_terms，用于后续创建关联
-        new_term_relations = []  # [(title_en, related_terms_list), ...]
+        new_term_relations = []
 
         for term_data in terms:
-            # 检查是否已存在
             title_en = term_data.get("title_en", "").strip()
             if not title_en:
                 continue
 
-            # 标准化用于比较
             normalized = normalize_term(title_en)
 
-            # 查询是否已存在
             existing = query("terms", "deleted_at IS NULL", [])
             existing_terms = []
             for t in existing:
@@ -331,9 +348,7 @@ def import_paper():
 
             if existing_terms:
                 duplicates_skipped += 1
-                # 处理合并策略
                 if merge_strategy == 'append':
-                    # 追加例句
                     existing_term = existing_terms[0]
                     existing_examples = json.loads(existing_term.get("examples", "[]"))
                     new_examples = term_data.get("examples", [])
@@ -342,16 +357,13 @@ def import_paper():
                         "examples": json.dumps(all_examples, ensure_ascii=False)
                     })
                 elif merge_strategy == 'override':
-                    # 覆盖定义
                     existing_term = existing_terms[0]
                     update_fields = {
                         "definition": term_data.get("definition", ""),
                         "title_zh": term_data.get("title_zh", ""),
                     }
                     update("terms", existing_term["id"], update_fields)
-                # new_variant 和 ask 策略需要用户确认，这里简化处理
             else:
-                # 新增术语
                 term_id = str(uuid.uuid4())
                 new_term = {
                     "id": term_id,
@@ -373,46 +385,40 @@ def import_paper():
                 insert("terms", new_term)
                 new_added += 1
 
-                # 记录新术语的关联信息
                 related_terms = term_data.get("related_terms", [])
                 if related_terms:
                     new_term_relations.append((title_en, term_id, related_terms))
 
-        # 根据 LLM 返回的 related_terms 创建术语关联
+        # 创建术语关联
         links_created = 0
         if new_term_relations:
-            # 获取所有未删除的术语，建立 title_en -> id 映射
             all_terms = query("terms", "deleted_at IS NULL", [])
             title_to_id = {}
             for t in all_terms:
                 t_en = t.get("title_en", "").strip()
                 if t_en:
-                    # 标准化后作为 key
                     title_to_id[normalize_term(t_en)] = t["id"]
 
-            # 为每个新术语创建关联
             for title_en, term_id, related_terms in new_term_relations:
                 for related_en in related_terms:
                     related_normalized = normalize_term(related_en.strip())
                     related_id = title_to_id.get(related_normalized)
                     if related_id and related_id != term_id:
-                        # 创建关联
                         success, _ = link_terms(term_id, related_id, "related")
                         if success:
                             links_created += 1
 
-        # 清理临时文件
         os.unlink(tmp_path)
 
-        # 记录历史
         result_data = {
             "total_extracted": total_extracted,
             "new_added": new_added,
             "duplicates_skipped": duplicates_skipped,
             "conflicts": conflicts,
-            "links_created": links_created
+            "links_created": links_created,
+            "filename": filename
         }
-        record_import_paper(file.filename, result_data)
+        record_import_paper(filename, result_data)
 
         return jsonify({
             "code": 0,
@@ -421,12 +427,80 @@ def import_paper():
         })
 
     except Exception as e:
-        # 清理临时文件
         if 'tmp_path' in locals():
             os.unlink(tmp_path)
         import traceback
         traceback.print_exc()
         return jsonify({"code": 500, "message": f"导入失败: {str(e)}"}), 500
+
+
+def _import_batch_files(files, merge_strategy='append'):
+    """批量导入多个文件"""
+    import time
+
+    results = []
+    total_extracted = 0
+    total_new_added = 0
+    total_duplicates = 0
+    total_links = 0
+    errors = []
+
+    for i, file in enumerate(files):
+        filename = file.filename
+        print(f"[批量导入] ({i+1}/{len(files)}) 处理中: {filename}")
+
+        try:
+            result = _import_single_file(file, merge_strategy)
+            data = result.get_json()
+
+            if data.get("code") == 0:
+                d = data.get("data", {})
+                total_extracted += d.get("total_extracted", 0)
+                total_new_added += d.get("new_added", 0)
+                total_duplicates += d.get("duplicates_skipped", 0)
+                total_links += d.get("links_created", 0)
+                results.append({
+                    "filename": filename,
+                    "status": "success",
+                    "data": d
+                })
+            else:
+                errors.append({"filename": filename, "error": data.get("message", "未知错误")})
+                results.append({
+                    "filename": filename,
+                    "status": "error",
+                    "error": data.get("message", "未知错误")
+                })
+
+        except Exception as e:
+            errors.append({"filename": filename, "error": str(e)})
+            results.append({
+                "filename": filename,
+                "status": "error",
+                "error": str(e)
+            })
+
+        # 文件间稍作延迟，避免 LLM 请求过于密集
+        if i < len(files) - 1:
+            time.sleep(0.5)
+
+    summary = {
+        "total_files": len(files),
+        "success_count": len(files) - len(errors),
+        "error_count": len(errors),
+        "total_extracted": total_extracted,
+        "total_new_added": total_new_added,
+        "total_duplicates_skipped": total_duplicates,
+        "total_links_created": total_links,
+        "results": results,
+        "errors": errors
+    }
+
+    return jsonify({
+        "code": 0,
+        "message": "success",
+        "data": summary
+    })
 
 
 def normalize_term(term: str) -> str:
